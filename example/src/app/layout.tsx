@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 import { NavigationGuardProvider } from "nextjs-nav-guard";
+import { HydrateAfterRouter } from "@/components/HydrateAfterRouter";
 
 const geistSans = localFont({
   src: "./fonts/GeistVF.woff",
@@ -28,7 +29,13 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className={`${geistSans.variable} ${geistMono.variable}`}>
-        <NavigationGuardProvider>{children}</NavigationGuardProvider>
+        {process.env.PLAYWRIGHT_DEFERRED_PROVIDER ? (
+          <HydrateAfterRouter>
+            <NavigationGuardProvider>{children}</NavigationGuardProvider>
+          </HydrateAfterRouter>
+        ) : (
+          <NavigationGuardProvider>{children}</NavigationGuardProvider>
+        )}
       </body>
     </html>
   );

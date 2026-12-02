@@ -2,10 +2,18 @@ import { defineConfig, devices } from "@playwright/test";
 
 const PORT = process.env.PORT || 30000;
 
+const variantSpec = process.env.PLAYWRIGHT_BASE_PATH
+  ? "base-path.spec.ts"
+  : process.env.PLAYWRIGHT_DEFERRED_PROVIDER
+    ? "deferred-provider.spec.ts"
+    : undefined;
+
 export default defineConfig({
   testDir: "./e2e",
-  testMatch: process.env.PLAYWRIGHT_BASE_PATH ? "base-path.spec.ts" : undefined,
-  testIgnore: process.env.PLAYWRIGHT_BASE_PATH ? undefined : "base-path.spec.ts",
+  testMatch: variantSpec,
+  testIgnore: variantSpec
+    ? undefined
+    : ["base-path.spec.ts", "deferred-provider.spec.ts"],
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,

@@ -1,5 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.setupNavigationGuard = setupNavigationGuard;
 exports.useInterceptPopState = useInterceptPopState;
 const debug_1 = require("../utils/debug");
 const confirmNavigation_1 = require("../utils/confirmNavigation");
@@ -9,25 +10,33 @@ const useIsomorphicLayoutEffect_1 = require("./useIsomorphicLayoutEffect");
 const renderedStateRef = {
     current: { index: -1, token: "" },
 };
+const NO_GUARDS = new Map();
+let mountedGuardMapRef = null;
+let interceptionInstalled = false;
+function setupNavigationGuard() {
+    if (interceptionInstalled || typeof window === "undefined")
+        return;
+    interceptionInstalled = true;
+    const { writeState } = (0, historyAugmentation_1.setupHistoryAugmentationOnce)({ renderedStateRef });
+    const handlePopState = createHandlePopState(() => { var _a; return (_a = mountedGuardMapRef === null || mountedGuardMapRef === void 0 ? void 0 : mountedGuardMapRef.current) !== null && _a !== void 0 ? _a : NO_GUARDS; }, writeState);
+    // NOTE: capture on popstate listener is not working on Chrome.
+    window.addEventListener("popstate", (event) => {
+        if (!handlePopState(event.state)) {
+            event.stopImmediatePropagation();
+        }
+    });
+}
 function useInterceptPopState({ guardMapRef, }) {
     (0, useIsomorphicLayoutEffect_1.useIsomorphicLayoutEffect)(() => {
-        // NOTE: Called before Next.js router setup which is useEffect().
-        const { writeState } = (0, historyAugmentation_1.setupHistoryAugmentationOnce)({ renderedStateRef });
-        const handlePopState = createHandlePopState(guardMapRef, writeState);
-        const onPopState = (event) => {
-            if (!handlePopState(event.state)) {
-                event.stopImmediatePropagation();
-            }
-        };
-        // NOTE: Called before Next.js router setup which is useEffect().
-        // NOTE: capture on popstate listener is not working on Chrome.
-        window.addEventListener("popstate", onPopState);
+        setupNavigationGuard();
+        mountedGuardMapRef = guardMapRef;
         return () => {
-            window.removeEventListener("popstate", onPopState);
+            if (mountedGuardMapRef === guardMapRef)
+                mountedGuardMapRef = null;
         };
     }, []);
 }
-function createHandlePopState(guardMapRef, writeState) {
+function createHandlePopState(guardMap, writeState) {
     let pending = null;
     const resume = () => {
         if (!(pending === null || pending === void 0 ? void 0 : pending.restored))
@@ -71,7 +80,7 @@ function createHandlePopState(guardMapRef, writeState) {
             to: location.pathname + location.search + location.hash,
             type: "popstate",
         };
-        if (!(0, confirmNavigation_1.hasEnabledGuards)(guardMapRef.current, params)) {
+        if (!(0, confirmNavigation_1.hasEnabledGuards)(guardMap(), params)) {
             renderedStateRef.current.index = nextIndex;
             return true;
         }
@@ -83,7 +92,7 @@ function createHandlePopState(guardMapRef, writeState) {
         pending = attempt;
         window.history.go(-delta);
         // Wait for all callbacks to be resolved
-        void (0, confirmNavigation_1.confirmNavigation)(guardMapRef.current, params).then((accepted) => {
+        void (0, confirmNavigation_1.confirmNavigation)(guardMap(), params).then((accepted) => {
             if (pending !== attempt)
                 return;
             pending.accepted = accepted;
