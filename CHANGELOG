@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- `setupNavigationGuard()` registers the Back/Forward listener from `instrumentation-client.ts` before hydration
+- Production regression coverage on Next.js 15.5 and 16.3 for a provider that hydrates after the App Router
+
+### Fixed
+
+- Guard Back/Forward navigation when the provider hydrates after the App Router has registered its `popstate` listener
+
 ## [1.1.3] - 2026-10-12
 
 Documentation-only release; the shipped library code is identical to 1.1.2.

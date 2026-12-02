@@ -46,6 +46,15 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 }
 ```
 
+**Unreleased:** if the provider can hydrate after the App Router, for example inside a suspended boundary or under the `Activity` boundaries Next.js 16 adds with `cacheComponents`, also register its history listener before hydration in `instrumentation-client.ts` (Next.js 15.3 and later):
+
+```ts
+// instrumentation-client.ts
+import { setupNavigationGuard } from "nextjs-nav-guard";
+
+setupNavigationGuard();
+```
+
 ## Usage
 
 ### Simple: `window.confirm()`
@@ -194,6 +203,10 @@ The `enabled` function and `confirm` callback both receive:
 | `to` | `string` | The target URL |
 | `type` | `"push" \| "replace" \| "refresh" \| "popstate" \| "beforeunload"` | How the navigation was triggered |
 
+### `setupNavigationGuard()`
+
+**Unreleased.** Registers the provider's Back/Forward listener ahead of hydration. Call it once from `instrumentation-client.ts`; the provider still mounts in the root layout. Repeated calls and calls on the server do nothing.
+
 ### `NavigationGuard` (type export)
 
 The callback type, exported for convenience:
@@ -239,7 +252,7 @@ To intercept `<Link>` and `<a>` clicks, the provider registers a capture-phase c
 
 ### Mount the provider before async content
 
-The provider's history listener must register before Next.js handles `popstate`. A provider first mounted after a loading screen or session check may miss Back/Forward navigation even while link guarding works. Keep the provider mounted in the root layout and place conditional content inside it.
+The provider's history listener must register before Next.js handles `popstate`. A provider first mounted after a loading screen or session check may miss Back/Forward navigation even while link guarding works. Keep the provider mounted in the root layout and place conditional content inside it. If the root layout itself hydrates after the router, call [`setupNavigationGuard()`](#setupnavigationguard).
 
 ### Browser limits
 
