@@ -16,35 +16,50 @@ const renderedStateRef: { current: RenderedState } = {
   current: { index: -1, token: "" },
 };
 
+const NO_GUARDS = new Map<string, GuardDef>();
+
+let mountedGuardMapRef: React.MutableRefObject<
+  Map<string, GuardDef>
+> | null = null;
+
+let interceptionInstalled = false;
+
+export function setupNavigationGuard() {
+  if (interceptionInstalled || typeof window === "undefined") return;
+  interceptionInstalled = true;
+
+  const { writeState } = setupHistoryAugmentationOnce({ renderedStateRef });
+
+  const handlePopState = createHandlePopState(
+    () => mountedGuardMapRef?.current ?? NO_GUARDS,
+    writeState,
+  );
+
+  // NOTE: capture on popstate listener is not working on Chrome.
+  window.addEventListener("popstate", (event: PopStateEvent) => {
+    if (!handlePopState(event.state)) {
+      event.stopImmediatePropagation();
+    }
+  });
+}
+
 export function useInterceptPopState({
   guardMapRef,
 }: {
   guardMapRef: React.MutableRefObject<Map<string, GuardDef>>;
 }) {
   useIsomorphicLayoutEffect(() => {
-    // NOTE: Called before Next.js router setup which is useEffect().
-    const { writeState } = setupHistoryAugmentationOnce({ renderedStateRef });
-
-    const handlePopState = createHandlePopState(guardMapRef, writeState);
-
-    const onPopState = (event: PopStateEvent) => {
-      if (!handlePopState(event.state)) {
-        event.stopImmediatePropagation();
-      }
-    };
-
-    // NOTE: Called before Next.js router setup which is useEffect().
-    // NOTE: capture on popstate listener is not working on Chrome.
-    window.addEventListener("popstate", onPopState);
+    setupNavigationGuard();
+    mountedGuardMapRef = guardMapRef;
 
     return () => {
-      window.removeEventListener("popstate", onPopState);
+      if (mountedGuardMapRef === guardMapRef) mountedGuardMapRef = null;
     };
   }, []);
 }
 
 function createHandlePopState(
-  guardMapRef: React.MutableRefObject<Map<string, GuardDef>>,
+  guardMap: () => Map<string, GuardDef>,
   writeState: () => void,
 ) {
   let pending: {
@@ -97,7 +112,7 @@ function createHandlePopState(
       to: location.pathname + location.search + location.hash,
       type: "popstate",
     } as const;
-    if (!hasEnabledGuards(guardMapRef.current, params)) {
+    if (!hasEnabledGuards(guardMap(), params)) {
       renderedStateRef.current.index = nextIndex;
       return true;
     }
@@ -111,7 +126,7 @@ function createHandlePopState(
     window.history.go(-delta);
 
     // Wait for all callbacks to be resolved
-    void confirmNavigation(guardMapRef.current, params).then((accepted) => {
+    void confirmNavigation(guardMap(), params).then((accepted) => {
       if (pending !== attempt) return;
       pending.accepted = accepted;
       if (DEBUG)

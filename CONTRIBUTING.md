@@ -26,6 +26,7 @@ pnpm audit
 pnpm e2e
 pnpm e2e:production
 pnpm e2e:base-path
+pnpm e2e:deferred-provider
 pnpm check:packaging
 pnpm --dir website build
 ```
@@ -42,6 +43,8 @@ CI builds production examples across Next.js 14.0 through 16.3. Next.js 14 uses 
 The compatibility badge tracks browser tests and packaging checks on `main`. Dependency advisories are checked by the separate `Security audit` workflow on pull requests, pushes to `main`, and every Monday. The audit does not determine compatibility status or block the npm publishing workflow.
 
 Separate production builds test a `/docs` base path on Next.js 14.2, 15.5, and 16.3. Run `pnpm e2e:base-path` locally to check guarded links, replacement history, query strings, and scroll preservation. The base-path suite uses its own build; rebuild the example before switching back to the regular production suite.
+
+Another pair of production builds on Next.js 15.5 and 16.3 hydrates the provider after the App Router and registers the history listener from `example/src/instrumentation-client.ts`. Run `pnpm e2e:deferred-provider` locally to check Back navigation in that setup; it also uses its own build.
 
 ## Report a bug
 
