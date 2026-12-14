@@ -14,7 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- Guard Back/Forward navigation when the provider hydrates after the App Router has registered its `popstate` listener
+- Guard Back/Forward navigation when the provider hydrates after the App Router has registered its `popstate` listener, with thanks to Konstantin Adzer for the report and fix (#9, #10)
 
 ## [1.1.3] - 2026-10-12
 
