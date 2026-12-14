@@ -46,7 +46,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 }
 ```
 
-**Unreleased:** if the provider can hydrate after the App Router, for example inside a suspended boundary or under the `Activity` boundaries Next.js 16 adds with `cacheComponents`, also register its history listener before hydration in `instrumentation-client.ts` (Next.js 15.3 and later):
+Starting with version 1.2.0, if the provider can hydrate after the App Router, for example inside a suspended boundary or under the `Activity` boundaries Next.js 16 adds with `cacheComponents`, also register its history listener before hydration in `instrumentation-client.ts` (Next.js 15.3 and later):
 
 ```ts
 // instrumentation-client.ts
@@ -205,7 +205,7 @@ The `enabled` function and `confirm` callback both receive:
 
 ### `setupNavigationGuard()`
 
-**Unreleased.** Registers the provider's Back/Forward listener ahead of hydration. Call it once from `instrumentation-client.ts`; the provider still mounts in the root layout. Repeated calls and calls on the server do nothing.
+Added in version 1.2.0. Registers the provider's Back/Forward listener ahead of hydration. Call it once from `instrumentation-client.ts`; the provider still mounts in the root layout. Repeated calls and calls on the server do nothing.
 
 ### `NavigationGuard` (type export)
 
